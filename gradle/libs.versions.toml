@@ -1,8 +1,8 @@
 [versions]
-java = "21"  # https://kotlinlang.org/docs/faq.html#which-versions-of-jvm-does-kotlin-target
-kotlin = "2.2.21"  # https://mvnrepository.com/artifact/org.jetbrains.kotlin/kotlin-stdlib
+java = "25"  # https://kotlinlang.org/docs/faq.html#which-versions-of-jvm-does-kotlin-target
+kotlin = "2.4.21"  # https://mvnrepository.com/artifact/org.jetbrains.kotlin/kotlin-stdlib
 
-kotest = "6.0.7"  # https://mvnrepository.com/artifact/io.kotest/kotest-assertions-core-jvm
+kotest = "6.2.7"  # https://mvnrepository.com/artifact/io.kotest/kotest-assertions-core-jvm
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
