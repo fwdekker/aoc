@@ -305,9 +305,13 @@ fun <T> Iterable<T>.cyclic(): Sequence<T> = asSequence().cyclic()
  * For example, left-shifting `012345` by 3 will return in the order `3450123`.
  */
 fun <T> Iterable<T>.leftShifted(amount: Int): Sequence<T> =
-    sequence {
-        yieldAll(drop(amount))
-        yieldAll(take(amount))
+    if (amount < 0) {
+        rightShifted(-amount)
+    } else {
+        sequence {
+            yieldAll(drop(amount))
+            yieldAll(take(amount))
+        }
     }
 
 /**
@@ -316,7 +320,9 @@ fun <T> Iterable<T>.leftShifted(amount: Int): Sequence<T> =
  * Requires turning this into a [Collection] first, because you cannot return the last elements first without knowing
  * how many elements there are.
  */
-fun <T> Iterable<T>.rightShifted(amount: Int): Sequence<T> = toList().let { it.leftShifted(it.size - amount) }
+fun <T> Iterable<T>.rightShifted(amount: Int): Sequence<T> =
+    if (amount < 0) leftShifted(-amount)
+    else toList().let { it.leftShifted(it.size - amount) }
 
 /**
  * Returns `false` if an element occurs more than once, or `true` if all elements are unique. Assumes transitive
@@ -391,6 +397,18 @@ fun <T> MutableList<T>.swapAt(idx1: Int, idx2: Int): MutableList<T> {
     this[idx1] = this[idx2].also { this[idx2] = this[idx1] }
     return this
 }
+
+/**
+ * Associates each element by a selected key, given access to the index.
+ */
+fun <V, K> List<V>.associateByIndexed(keySelector: (Int, V) -> K): Map<K, V> =
+    withIndex().associate { (index, value) -> keySelector(index, value) to value }
+
+/**
+ * Associates each element with a selected value, given access to the index.
+ */
+fun <K, V> List<K>.associateWithIndexed(valueSelector: (Int, K) -> V): Map<K, V> =
+    withIndex().associate { (index, key) -> key to valueSelector(index, key) }
 
 /**
  * Associates each element by its index in the list, with the index being the key.

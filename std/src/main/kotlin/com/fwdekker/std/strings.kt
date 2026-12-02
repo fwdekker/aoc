@@ -126,6 +126,18 @@ fun Iterable<String>.toBigDecimals(separator: Regex): List<List<BigDecimal>> = m
 fun String.isPalindrome(): Boolean = this == this.reversed()
 
 /**
+ * Invokes [joinToString] to transform and join the chars making up the string.
+ */
+fun String.joinToString(
+    separator: CharSequence = ", ",
+    prefix: CharSequence = "",
+    postfix: CharSequence = "",
+    limit: Int = -1,
+    truncated: CharSequence = "...",
+    transform: ((Char) -> CharSequence)? = null,
+): String = this.toList().joinToString(separator, prefix, postfix, limit, truncated, transform)
+
+/**
  * Sorts the characters in the string.
  */
 fun String.sorted(): String =
@@ -136,6 +148,11 @@ fun String.sorted(): String =
  */
 fun String.sortedDescending(): String =
     toCharArray().sortedArrayDescending().concatToString()
+
+/**
+ * Repeats this character by the given [amount].
+ */
+fun Char.repeat(amount: Int): String = "$this".repeat(amount)
 
 /**
  * Repeats this string [amount] times and joins the repetitions with [separator].
