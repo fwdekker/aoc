@@ -48,13 +48,22 @@ fun BigInteger.choose(k: BigInteger): BigInteger {
 /**
  * Returns all possible combinations of elements in [this] and [that].
  *
- * To perform the Cartesian product of something with itself, see [combinations].
+ * To efficiently perform the Cartesian product of something with itself, see [combinations].
  */
 fun <T, U> Iterable<T>.cartesian(that: Iterable<U>): Sequence<Pair<T, U>> =
     asSequence().cartesian(that)
 
 fun <T, U> Sequence<T>.cartesian(that: Iterable<U>): Sequence<Pair<T, U>> =
     flatMap { a -> that.map { b -> Pair(a, b) } }
+
+/**
+ * Returns all possible combinations of elements in [this] and [that].
+ *
+ * To efficiently perform the Cartesian product of something with itself, see [combinations].
+ */
+operator fun <T, U> Iterable<T>.times(that: Iterable<U>): Sequence<Pair<T, U>> = this.cartesian(that)
+
+operator fun <T, U> Sequence<T>.times(that: Iterable<U>): Sequence<Pair<T, U>> = this.cartesian(that)
 
 /**
  * Returns all possible combinations of elements in [this], [that], and [other].

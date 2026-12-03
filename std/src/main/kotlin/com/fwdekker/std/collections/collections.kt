@@ -369,6 +369,15 @@ fun <T> Sequence<T>.hasCountExactly(target: Int, predicate: (T) -> Boolean): Boo
         else (counted + 1).also { if (it > target) return false }
     }
 
+/**
+ * Returns all indices at which the [predicate] holds, optionally [drop]ping the first few elements.
+ */
+fun <T> Iterable<T>.indicesOf(drop: Int = 0, predicate: (T) -> Boolean): List<Int> =
+    withIndex().let { if (drop == 0) it else it.drop(drop) }.filter { predicate(it.value) }.map { it.index }
+
+fun <T> Sequence<T>.indicesOf(drop: Int = 0, predicate: (T) -> Boolean): Sequence<Int> =
+    withIndex().let { if (drop == 0) it else it.drop(drop) }.filter { predicate(it.value) }.map { it.index }
+
 
 /**
  * Removes the element at [idx], and returns [this] list.

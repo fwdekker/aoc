@@ -4,7 +4,7 @@ package com.fwdekker.std.grid
 
 
 /**
- * Two-dimensional coordinates.
+ * Two-dimensional coordinates: (row, col) or (y, x).
  */
 typealias Coords = Pair<Int, Int>
 

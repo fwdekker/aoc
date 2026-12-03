@@ -12,7 +12,8 @@ class Day2(sample: Int? = null) : Day(year = 2026, day = 2, sample = sample) {
     private val stations = "roygbv"
     private val program = input.trim()
     private val distances =
-        stations.toList()
+        stations
+            .toList()
             .associateWithIndexed { startIdx, _ ->
                 val remaining = stations.repeat(2).drop(startIdx + 1)
                 stations.associateWith { remaining.indexOf(it) + 1 }
