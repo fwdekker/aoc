@@ -18,3 +18,17 @@ fun <T> T.foldSelfIndexed(repeats: Int, transform: (Int, T) -> T): T =
  */
 fun <T> T.runningFoldSelf(repeats: Int, transform: (T) -> T): Sequence<T> =
     (1..repeats).asSequence().runningFold(this) { temp, _ -> transform(temp) }
+
+
+/**
+ * Repeatedly [transform]s and flat-maps every element until the size of the set no longer changes.
+ */
+fun <T> Set<T>.foldUntilEquilibrium(transform: (T) -> Iterable<T>): Set<T> {
+    var state = this
+    while (true) {
+        val newState = state.flatMap(transform).toSet()
+        if (newState.size == state.size)
+            return newState
+        state = newState
+    }
+}

@@ -150,6 +150,21 @@ fun <T> Collection<T>.powerSet(minSize: Int = 0, maxSize: Int = this.size): Sequ
     toList().powerSet(minSize, maxSize)
 
 /**
+ * Returns all ways of choosing between [minSize] and [maxSize] elements from this.
+ *
+ * Like [powerSet], but with repetition.
+ */
+fun <T> Sequence<T>.multichoose(minSize: Int, maxSize: Int): Sequence<List<T>> {
+    require(minSize > 0)
+    require(maxSize > minSize)
+
+    return (minSize..maxSize).asSequence().flatMap { combinations(it) }
+}
+
+fun <T> Iterable<T>.multichoose(minSize: Int, maxSize: Int): Sequence<List<T>> =
+    asSequence().multichoose(minSize, maxSize)
+
+/**
  * Returns all unique pairs of elements. Equivalent to [powerSet] with exact size 2, but faster.
  */
 fun <T> Collection<T>.allPairs(): Sequence<Pair<T, T>> =
