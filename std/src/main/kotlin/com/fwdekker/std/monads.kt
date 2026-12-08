@@ -1,5 +1,7 @@
 package com.fwdekker.std
 
+import com.fwdekker.std.maths.naturalNumbersInt
+
 
 /**
  * Monadically invokes [transform] for [repeats] times.
@@ -18,6 +20,12 @@ fun <T> T.foldSelfIndexed(repeats: Int, transform: (Int, T) -> T): T =
  */
 fun <T> T.runningFoldSelf(repeats: Int, transform: (T) -> T): Sequence<T> =
     (1..repeats).asSequence().runningFold(this) { temp, _ -> transform(temp) }
+
+/**
+ * Monadically invokes [transform] infinitely many times and returns all intermediate results.
+ */
+fun <T> T.runningFoldSelf(transform: (T) -> T): Sequence<T> =
+    naturalNumbersInt().runningFold(this) { temp, _ -> transform(temp) }
 
 
 /**

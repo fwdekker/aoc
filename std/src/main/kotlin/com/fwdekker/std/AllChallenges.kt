@@ -40,7 +40,7 @@ class AllChallenges(
         allResources()
             .map { it.absolutePath }
             .filter { it.endsWith(".class") }
-            .map { it.dropUntilAfter("/kotlin/main/").removeSuffix(".class").replace('/', '.') }
+            .map { it.takeAfter("/kotlin/main/").removeSuffix(".class").replace('/', '.') }
             .filter(filter)
             .sortedWith { a, b -> a.naturalCompareTo(b) }
             .mapNotNull {

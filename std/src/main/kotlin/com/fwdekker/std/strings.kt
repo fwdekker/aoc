@@ -164,7 +164,7 @@ fun String.repeat(amount: Int, separator: String = ""): String =
 /**
  * Returns the substring after the first occurrence of [needle].
  */
-fun String.dropUntilAfter(needle: String): String = removeRange(0..<(indexOf(needle) + needle.length))
+fun String.takeAfter(needle: String): String = removeRange(0..<(indexOf(needle) + needle.length))
 
 /**
  * Splits this string into two parts at [index].

@@ -274,7 +274,7 @@ fun <A, B, C> Iterable<Triple<A, B, C>>.filterThirds(condition: (C) -> Boolean):
 fun <T> List<T>.asPair(): Pair<T, T> = Pair(this[0], this[1])
 
 /**
- * Returns a pair containing the first three elements.
+ * Returns a triple containing the first three elements.
  */
 fun <T> List<T>.asTriple(): Triple<T, T, T> = Triple(this[0], this[1], this[2])
 
