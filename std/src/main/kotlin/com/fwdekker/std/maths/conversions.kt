@@ -16,6 +16,11 @@ fun Boolean.toInt(): Int = if (this) 1 else 0
  */
 fun Boolean.toLong(): Long = if (this) 1L else 0L
 
+/**
+ * Counts number of true values.
+ */
+fun Iterable<Boolean>.sum(): Int = sumOf { it.toInt() }
+
 
 /**
  * Converts [this] to an [Int], or throws an exception if over- or underflow would occur.
