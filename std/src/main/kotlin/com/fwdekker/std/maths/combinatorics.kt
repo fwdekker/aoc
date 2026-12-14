@@ -141,9 +141,13 @@ fun <T> List<T>.powerSet(minSize: Int = 0, maxSize: Int = this.size): Sequence<L
     require(minSize >= 0) { "Minimum size must be non-negative." }
     require(maxSize <= size) { "Maximum size must be at most collection size." }
 
-    return orderedPartitions(2)
-        .map { it.withIndex().filter { (_, bit) -> bit == 1 }.map { (idx, _) -> this[idx] } }
-        .filter { it.size in minSize..maxSize }
+    return if (minSize == 2 && maxSize == 2) {
+        allPairs().map { it.toList() }
+    } else {
+        orderedPartitions(2)
+            .map { it.withIndex().filter { (_, bit) -> bit == 1 }.map { (idx, _) -> this[idx] } }
+            .filter { it.size in minSize..maxSize }
+    }
 }
 
 fun <T> Collection<T>.powerSet(minSize: Int = 0, maxSize: Int = this.size): Sequence<List<T>> =
