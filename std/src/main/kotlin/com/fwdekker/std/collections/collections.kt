@@ -286,8 +286,13 @@ fun <A, B> Pair<Iterable<A>, Iterable<B>>.zipped(): List<Pair<A, B>> = first zip
 
 /**
  * Repeats [this] sequence [amount] times.
+ *
+ * @throws IllegalArgumentException if [amount] is negative
  */
-fun <T> Sequence<T>.repeat(amount: Int): Sequence<T> = sequence { for (i in 1..amount) yieldAll(this@repeat) }
+fun <T> Sequence<T>.repeat(amount: Int): Sequence<T> {
+    require(amount >= 0) { "Amount must be non-negative but was $amount." }
+    return sequence { for (i in 1..amount) yieldAll(this@repeat) }
+}
 
 fun <T> Iterable<T>.repeat(amount: Int): List<T> = asSequence().repeat(amount).toList()
 

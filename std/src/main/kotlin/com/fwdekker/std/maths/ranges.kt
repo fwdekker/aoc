@@ -1,5 +1,6 @@
 package com.fwdekker.std.maths
 
+import com.fwdekker.std.collections.swap
 import java.math.BigInteger
 
 
@@ -48,76 +49,67 @@ fun Pair<BigInteger, BigInteger>.asRangeUntil(): BigIntegerRange = first.rangeUn
 
 
 /**
- * Splits this range into two parts signifying which elements are less than or equal to [value].
- *
- * The first part contains all elements less than or equal to [value], and the second part contains all elements
- * strictly greater than [value].
+ * Returns the subrange up to and including [value].
  */
-fun IntRange.splitLEQ(value: Int): Pair<IntRange, IntRange> =
-    when {
-        isEmpty() -> Pair(IntRange.EMPTY, IntRange.EMPTY)
-        value > last -> Pair(this, IntRange.EMPTY)
-        value <= first -> Pair(IntRange.EMPTY, this)
-        else -> Pair(first..<value, value..last)
-    }
+fun IntRange.filterLeq(value: Int): IntRange = first..min(last, value)
+fun LongRange.filterLeq(value: Long): LongRange = first..min(last, value)
 
 /**
- * Splits this range into two parts signifying which elements are less than or equal to [value].
- *
- * The first part contains all elements less than or equal to [value], and the second part contains all elements
- * strictly greater than [value].
+ * Returns the subrange up to but excluding [value].
  */
-fun LongRange.splitLEQ(value: Long): Pair<LongRange, LongRange> =
-    when {
-        isEmpty() -> Pair(LongRange.EMPTY, LongRange.EMPTY)
-        value > last -> Pair(this, LongRange.EMPTY)
-        value <= first -> Pair(LongRange.EMPTY, this)
-        else -> Pair(first..<value, value..last)
-    }
+fun IntRange.filterLe(value: Int): IntRange = filterLeq(value - 1)
+fun LongRange.filterLe(value: Long): LongRange = filterLeq(value - 1L)
 
 /**
- * Splits this range into two parts signifying which elements are greater than or equal to [value].
- *
- * The first part contains all elements greater than or equal to [value], and the second part contains all elements
- * strictly less than [value].
+ * Returns the subrange down to and including [value].
  */
-fun IntRange.splitGEQ(value: Int): Pair<IntRange, IntRange> =
-    splitLEQ(value + 1).let { Pair(it.second, it.first) }
+fun IntRange.filterGeq(value: Int): IntRange = max(first, value)..last
+fun LongRange.filterGeq(value: Long): LongRange = max(first, value)..last
 
 /**
- * Splits this range into two parts signifying which elements are greater than or equal to [value].
- *
- * The first part contains all elements greater than or equal to [value], and the second part contains all elements
- * strictly less than [value].
+ * Returns the subrange down to but excluding [value].
  */
-fun LongRange.splitGEQ(value: Long): Pair<LongRange, LongRange> =
-    splitLEQ(value + 1).let { Pair(it.second, it.first) }
+fun IntRange.filterGr(value: Int): IntRange = filterGeq(value + 1)
+fun LongRange.filterGr(value: Long): LongRange = filterGeq(value + 1L)
+
+/**
+ * Returns `range <= divider` and `range > divider`.
+ */
+fun IntRange.splitLeq(divider: Int): Pair<IntRange, IntRange> = Pair(filterLeq(divider), filterGr(divider))
+fun LongRange.splitLeq(divider: Long): Pair<LongRange, LongRange> = Pair(filterLeq(divider), filterGr(divider))
+
+/**
+ * Returns `range < divider` and `range >= divider`.
+ */
+fun IntRange.splitLe(divider: Int): Pair<IntRange, IntRange> = splitLeq(divider - 1)
+fun LongRange.splitLe(divider: Long): Pair<LongRange, LongRange> = splitLeq(divider - 1)
+
+/**
+ * Returns `range >= divider` and `range < divider`.
+ */
+fun IntRange.splitGeq(divider: Int): Pair<IntRange, IntRange> = splitLe(divider).swap()
+fun LongRange.splitGeq(divider: Long): Pair<LongRange, LongRange> = splitLe(divider).swap()
+
+/**
+ * Returns `range > divider` and `range <= divider`.
+ */
+fun IntRange.splitGr(divider: Int): Pair<IntRange, IntRange> = splitLeq(divider).swap()
+fun LongRange.splitGr(divider: Long): Pair<LongRange, LongRange> = splitLeq(divider).swap()
 
 /**
  * Returns the range of values that lies in both [this] and [that].
  */
 fun IntRange.overlap(that: IntRange): IntRange =
-    (kotlin.math.max(this.first, that.first)..kotlin.math.min(this.last, that.last))
-        .let { if (it.isEmpty()) IntRange.EMPTY else it }
+    kotlin.math.max(this.first, that.first)..kotlin.math.min(this.last, that.last)
 
-/**
- * Returns the range of values that lies in both [this] and [that].
- */
 fun LongRange.overlap(that: LongRange): LongRange =
-    (kotlin.math.max(this.first, that.first)..kotlin.math.min(this.last, that.last))
-        .let { if (it.isEmpty()) LongRange.EMPTY else it }
+    kotlin.math.max(this.first, that.first)..kotlin.math.min(this.last, that.last)
 
 /**
  * Returns `true` if and only if [this] and [that] share at least one common value.
  */
-fun IntRange.overlaps(that: IntRange): Boolean =
-    !(kotlin.math.max(this.first, that.first)..kotlin.math.min(this.last, that.last)).isEmpty()
-
-/**
- * Returns `true` if and only if [this] and [that] share at least one common value.
- */
-fun LongRange.overlaps(that: LongRange): Boolean =
-    !(kotlin.math.max(this.first, that.first)..kotlin.math.min(this.last, that.last)).isEmpty()
+fun IntRange.overlaps(that: IntRange): Boolean = overlap(that).isNotEmpty()
+fun LongRange.overlaps(that: LongRange): Boolean = overlap(that).isNotEmpty()
 
 /**
  * Returns zero, one, or two ranges that together consist of all values in [this] that are not in [that].
@@ -126,29 +118,67 @@ fun IntRange.without(that: IntRange): List<IntRange> =
     listOf(
         this.first..kotlin.math.min(this.last, that.first - 1),
         kotlin.math.max(this.first, that.last + 1)..this.last
-    )
-        .filterNot { it.isEmpty() }
+    ).filter { it.isNotEmpty() }
 
-/**
- * Returns zero, one, or two ranges that together consist of all values in [this] that are not in [that].
- */
 fun LongRange.without(that: LongRange): List<LongRange> =
     listOf(
         this.first..kotlin.math.min(this.last, that.first - 1),
         kotlin.math.max(this.first, that.last + 1)..this.last
-    )
-        .filterNot { it.isEmpty() }
+    ).filter { it.isNotEmpty() }
 
 /**
  * Increases the start and end of the range by [by].
  */
-fun IntRange.shift(by: Int): IntRange = this.first + by..this.last + by
+fun IntRange.shift(by: Int): IntRange = first + by..last + by
+fun LongRange.shift(by: Long): LongRange = first + by..last + by
 
 /**
- * Increases the start and end of the range by [by].
+ * Multiplies the start and end of the range by [by].
  */
-fun LongRange.shift(by: Long): LongRange = this.first + by..this.last + by
+fun IntRange.scale(by: Int): IntRange = if (by < 0) last * by..first * by else first * by..last * by
+fun LongRange.scale(by: Long): LongRange = if (by < 0L) last * by..first * by else first * by..last * by
 
+/**
+ * Combines ranges where they overlap or are directly next to each other.
+ */
+@JvmName("intSimplify")
+fun Iterable<IntRange>.simplify(): List<IntRange> {
+    val ranges = mutableListOf<IntRange>()
+    for (range in filter { it.isNotEmpty() }.sortedBy { it.first }) {
+        val last = ranges.lastOrNull()
+        if (last == null || range.first > last.last + 1)
+            ranges.add(range)
+        else
+            ranges[ranges.size - 1] = last.first..range.last
+    }
+    return ranges
+}
+
+@JvmName("longSimplify")
+fun Iterable<LongRange>.simplify(): List<LongRange> {
+    val ranges = mutableListOf<LongRange>()
+    for (range in filter { it.isNotEmpty() }.sortedBy { it.first }) {
+        val last = ranges.lastOrNull()
+        if (last == null || range.first > last.last + 1)
+            ranges.add(range)
+        else
+            ranges[ranges.size - 1] = last.first..range.last
+    }
+    return ranges
+}
+
+
+/**
+ * Returns the number of elements in the range.
+ */
+fun IntRange.size(): Int = max(0, last - first + 1)
+fun LongRange.size(): Long = max(0L, last - first + 1L)
+
+/**
+ * Returns true if and only if the range is not empty.
+ */
+fun IntRange.isNotEmpty(): Boolean = !isEmpty()
+fun LongRange.isNotEmpty(): Boolean = !isEmpty()
 
 /**
  * Returns `true` if and only if this range contains the given [value].

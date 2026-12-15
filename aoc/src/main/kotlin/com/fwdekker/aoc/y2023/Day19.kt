@@ -4,8 +4,8 @@ import com.fwdekker.aoc.Day
 import com.fwdekker.std.collections.appendingFold
 import com.fwdekker.std.collections.map
 import com.fwdekker.std.maths.productOf
-import com.fwdekker.std.maths.splitGEQ
-import com.fwdekker.std.maths.splitLEQ
+import com.fwdekker.std.maths.splitGr
+import com.fwdekker.std.maths.splitLe
 import com.fwdekker.std.sections
 
 
@@ -64,7 +64,7 @@ class Day19(sample: Int? = null) : Day(year = 2023, day = 19, sample = sample) {
                 return Rule(
                     { part ->
                         part.getValue(category)
-                            .let { if (filter[1] == '<') it.splitLEQ(threshold) else it.splitGEQ(threshold) }
+                            .let { if (filter[1] == '<') it.splitLe(threshold) else it.splitGr(threshold) }
                             .map { Part(part + (category to it)) }
                     },
                     target

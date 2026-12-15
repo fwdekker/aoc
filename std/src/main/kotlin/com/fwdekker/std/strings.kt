@@ -151,30 +151,59 @@ fun String.sortedDescending(): String =
 
 /**
  * Repeats this character by the given [amount].
+ *
+ * @throws IllegalArgumentException if [amount] is negative
  */
 fun Char.repeat(amount: Int): String = "$this".repeat(amount)
 
 /**
  * Repeats this string [amount] times and joins the repetitions with [separator].
+ *
+ * @throws IllegalArgumentException if [amount] is negative
  */
 fun String.repeat(amount: Int, separator: String = ""): String =
     listOf(this).repeat(amount).joinToString(separator = separator)
 
 
 /**
- * Returns the substring after the first occurrence of [needle].
+ * Returns the substring before the first occurrence of [needle].
+ *
+ * @throws IllegalArgumentException if the needle could not be found
  */
-fun String.takeAfter(needle: String): String = removeRange(0..<(indexOf(needle) + needle.length))
+fun String.takeBefore(needle: String): String = splitAt(needle).first
+
+/**
+ * Returns the substring after the first occurrence of [needle].
+ *
+ * @throws IllegalArgumentException if the needle could not be found
+ */
+fun String.takeAfter(needle: String): String = splitAt(needle).second
 
 /**
  * Splits this string into two parts at [index].
+ *
+ * @throws IllegalArgumentException if [index] is negative
  */
 fun String.splitAtIndex(index: Int): Pair<String, String> = take(index) to drop(index)
 
 /**
  * Invokes [splitAtIndex] at the first occurrence of the [delimiter].
+ *
+ * @throws IllegalArgumentException if [delimiter] could not be found
  */
 fun String.splitAt(delimiter: Char): Pair<String, String> = splitAtIndex(indexOf(delimiter))
+
+/**
+ * Returns the substrings before and after the first occurrence of the [delimiter].
+ *
+ * @throws IllegalArgumentException if [delimiter] could not be found
+ */
+fun String.splitAt(delimiter: String): Pair<String, String> {
+    val index = indexOf(delimiter)
+    require(index >= 0) { "Delimiter '$delimiter' not found in '$this'." }
+
+    return take(index) to drop(index + delimiter.length)
+}
 
 
 /**
