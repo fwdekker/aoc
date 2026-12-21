@@ -24,6 +24,8 @@ abstract class Graph<N : Any> {
 
     /**
      * Returns the (strictly positive) weight of the edge from [start] to [end].
+     *
+     * If this returns [Long.MAX_VALUE], then pathfinding will pretend this edge does not exist.
      */
     abstract fun getWeight(start: N, end: N): Long
 
@@ -134,8 +136,9 @@ abstract class Graph<N : Any> {
                 return mapOf(end to distances.getValue(end)) to { mapOf(end to spanningPath(previous, start, end)!!) }
             val distance = distances.getValue(node)
             getNeighbours(node).forEach { neighbour ->
-                val newDistance = distance + getWeight(node, neighbour)
-                if (newDistance < (distances[neighbour] ?: Long.MAX_VALUE)) {
+                val newWeight = getWeight(node, neighbour)
+                val newDistance = distance + newWeight
+                if (newWeight < Long.MAX_VALUE && newDistance < (distances[neighbour] ?: Long.MAX_VALUE)) {
                     distances[neighbour] = newDistance
                     previous[neighbour] = node
                     priorityQueue.add(neighbour)

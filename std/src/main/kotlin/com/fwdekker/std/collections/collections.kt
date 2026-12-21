@@ -504,10 +504,15 @@ fun <K, V, R> Map<K, V>.fold(initial: R, operation: (acc: R, Pair<K, V>) -> R): 
  * For example, instead of `map["key"]!!`, just write `map["key"]`.
  */
 class NeverNullMap<K, V : Any>(private val map: Map<K, V>) : Map<K, V> by map {
-    override fun get(key: K): V = map[key]!!
+    override fun get(key: K): V = map[key] ?: error("Unknown key '$key' in map.")
 }
 
 /**
  * Returns a [NeverNullMap] that wraps around `this`.
  */
 fun <K, V : Any> Map<K, V>.neverNull(): NeverNullMap<K, V> = NeverNullMap(this)
+
+/**
+ * Returns a [NeverNullMap] associating the given [pairs].
+ */
+fun <K, V : Any> neverNullMapOf(vararg pairs: Pair<K, V>): NeverNullMap<K, V> = mapOf(*pairs).neverNull()
