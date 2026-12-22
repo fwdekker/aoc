@@ -2,11 +2,13 @@ package com.fwdekker.aoc.y2026
 
 import com.fwdekker.aoc.Day
 import com.fwdekker.std.collections.asPair
+import com.fwdekker.std.foldUntilEquilibrium
 import com.fwdekker.std.grid.Coords
-import com.fwdekker.std.maths.minus
-import com.fwdekker.std.maths.plus
-import com.fwdekker.std.maths.vecDivide
-import com.fwdekker.std.maths.vecTimes
+import com.fwdekker.std.grid.col
+import com.fwdekker.std.grid.row
+import com.fwdekker.std.maths.RowSpec
+import com.fwdekker.std.maths.linearSolve
+import com.fwdekker.std.maths.toInts
 import com.fwdekker.std.toInts
 
 
@@ -28,81 +30,48 @@ class Day7(sample: Int? = null) : Day(year = 2026, day = 7, sample = sample) {
         }
         .toSet()
 
-    private val found = mutableMapOf<String, Pair<Int, Int>>()
+    private fun prune(label: String): Set<String> =
+        setOf(label).foldUntilEquilibrium { label -> instructions.filter { label in it.labels }.flatMap { it.labels } }
 
-
-    private fun find(label: String, history: Set<Instruction> = emptySet()): Pair<Int, Int>? {
-        if (label in found) return found[label]
-
-        return (instructions - history)
-            .filter {
-                it.label == label ||
-                    (it is FromInstruction && it.anchor == label) ||
-                    (it is BetweenInstruction && (it.anchor1 == label || it.anchor2 == label))
-            }
-            .mapNotNull { instr ->
-                val newHistory = history + instr
-                val find2 = { it: String -> find(it, newHistory) }
-
-                when (instr) {
-                    is AtInstruction -> instr.coords
-
-                    is FromInstruction -> {
-                        if (instr.label == label) find2(instr.anchor)?.plus(instr.diff)
-                        else find2(instr.label)?.minus(instr.diff)
-                    }
-
-                    is BetweenInstruction -> {
-                        when (label) {
-                            instr.label -> {
-                                val a1 = find2(instr.anchor1)
-                                val a2 = find2(instr.anchor2)
-
-                                if (a1 == null || a2 == null) null
-                                else (a1 + a2).vecDivide(2)
-                            }
-                            instr.anchor1 -> {
-                                val l = find2(instr.label)
-                                val a2 = find2(instr.anchor2)
-
-                                if (l == null || a2 == null) null
-                                else (l.vecTimes(2) - a2)
-                            }
-                            else -> {
-                                val l = find2(instr.label)
-                                val a1 = find2(instr.anchor1)
-
-                                if (l == null || a1 == null) null
-                                else (l.vecTimes(2) - a1)
-                            }
-                        }
-                    }
-
-                    else -> error("Unknown instruction type.")
-                }
-            }
-            .also { assert(it.size <= 1) }
-            .singleOrNull()
-            ?.also { found[label] = it }
+    private fun find(label: String): Pair<Int, Int> {
+        val labels = prune(label)
+        val equations =
+            instructions
+                .filter { instr -> instr.labels.any { it in labels } }
+                .flatMap { listOf(it.rowEquation, it.colEquation) }
+        return linearSolve(equations).let { it["$label-row"]!! to it["$label-col"]!! }.toInts()
     }
 
 
-    override fun part1(): Pair<Int, Int> = find("SHOVEL")!!
+    override fun part1(): Pair<Int, Int> = find("SHOVEL")
 
-    override fun part2(): Pair<Int, Int> {
-        while (true) find("X")?.also { return it }
+    override fun part2(): Pair<Int, Int> = find("X")
+
+
+    private abstract class Instruction {
+        abstract val labels: Set<String>
+        abstract val rowEquation: RowSpec<Float>
+        abstract val colEquation: RowSpec<Float>
+    }
+
+    private class AtInstruction(label: String, coords: Coords) : Instruction() {
+        override val labels = setOf(label)
+        override val rowEquation = mapOf("$label-row" to 1f) to coords.row.toFloat()
+        override val colEquation = mapOf("$label-col" to 1f) to coords.col.toFloat()
+    }
+
+    private class FromInstruction(label: String, anchor: String, diff: Coords) : Instruction() {
+        override val labels = setOf(label, anchor)
+        override val rowEquation = mapOf("$label-row" to 1f, "$anchor-row" to -1f) to diff.row.toFloat()
+        override val colEquation = mapOf("$label-col" to 1f, "$anchor-col" to -1f) to diff.col.toFloat()
+    }
+
+    private class BetweenInstruction(label: String, anchor1: String, anchor2: String) : Instruction() {
+        override val labels = setOf(label, anchor1, anchor2)
+        override val rowEquation = mapOf("$label-row" to 2f, "$anchor1-row" to -1f, "$anchor2-row" to -1f) to 0f
+        override val colEquation = mapOf("$label-col" to 2f, "$anchor1-col" to -1f, "$anchor2-col" to -1f) to 0f
     }
 }
-
-abstract class Instruction {
-    abstract val label: String
-}
-
-data class AtInstruction(override val label: String, val coords: Coords) : Instruction()
-
-data class FromInstruction(override val label: String, val anchor: String, val diff: Coords) : Instruction()
-
-data class BetweenInstruction(override val label: String, val anchor1: String, val anchor2: String) : Instruction()
 
 
 fun main() = Day7().run()
