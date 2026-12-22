@@ -497,6 +497,12 @@ fun <K, V> Iterable<Map<K, V>>.flatten(): Iterable<Pair<K, V>> = flatMap { it.to
  */
 fun <K, V, R> Map<K, V>.fold(initial: R, operation: (acc: R, Pair<K, V>) -> R): R = toList().fold(initial, operation)
 
+/**
+ * Maps and associates all elements of this map.
+ */
+fun <K0, V0, K1, V1> Map<K0, V0>.associate(transform: (Map.Entry<K0, V0>) -> Pair<K1, V1>): Map<K1, V1> =
+    map(transform).associate { it }
+
 
 /**
  * A map that accesses an underlying [map] without requiring boring `null` checks.

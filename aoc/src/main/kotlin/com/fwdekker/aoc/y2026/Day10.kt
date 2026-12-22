@@ -2,11 +2,8 @@ package com.fwdekker.aoc.y2026
 
 import com.fwdekker.aoc.Day
 import com.fwdekker.aoc.WalledChartGraph
-import com.fwdekker.std.grid.Coords
 import com.fwdekker.std.grid.allCoordsOf
-import com.fwdekker.std.grid.get
 import com.fwdekker.std.grid.toCharts
-import com.fwdekker.std.maths.Graph
 import com.fwdekker.std.maths.productOf
 
 
@@ -18,53 +15,32 @@ class Day10(sample: Int? = null) : Day(year = 2026, day = 10, sample = sample) {
     override fun part1(): Long =
         charts.productOf { chart ->
             val graph = WalledChartGraph(chart)
-            chart.allCoordsOf('@')
-                .map { start ->
-                    graph.distances(start)
-                        .filterKeys { chart[it] == 'S' }
-                        .filterValues { it != null }
-                        .asSequence()
-                        .map { start to it.key }
-                }
-                .combinations()
-                .minOf { routes -> routes.sumOf { (start, end) -> graph.distance(start, end)!! } }
+            val starts = chart.allCoordsOf('@').toSet()
+            val ends = chart.allCoordsOf('S').toSet()
+
+            starts.forEach { graph.distances(it) }
+            combinations(starts, ends, { a, b -> graph.distance(a, b) != null })
+                .map { routes -> routes.mapNotNull { graph.distance(it.first, it.second) } }
+                .filter { it.size == starts.size }
+                .minOf { it.sum() }
         }
 
     override fun part2(): Int = 0
 }
 
+private fun <T> combinations(
+    starts: Set<T>,
+    ends: Set<T>,
+    isReachable: (T, T) -> Boolean,
+    chosen: List<Pair<T, T>> = emptyList(),
+): Sequence<List<Pair<T, T>>> {
+    if (starts.isEmpty()) return sequenceOf(chosen)
+
+    val start = starts.first()
+    return ends.asSequence()
+        .filter { isReachable(start, it) }
+        .flatMap { end -> combinations(starts.minus(start), ends.minus(end), isReachable, chosen + (start to end)) }
+}
+
 
 fun main() = Day10().run()
-
-
-fun findMinSumOf(
-    graph: Graph<Coords>,
-    startToEndDistances: Map<Coords, Map<Coords, Long?>>,
-    visitedEnds: Set<Coords>
-): Long? {
-    val (start, ends) = startToEndDistances.toList().firstOrNull() ?: return null
-
-    return ends
-        .filterKeys { it !in visitedEnds }
-        .filterValues { it != null }
-        .mapNotNull { (end, distance) ->
-            val remainder =
-                if (startToEndDistances.size == 1) 0L
-                else findMinSumOf(graph, startToEndDistances - start, visitedEnds + end)
-
-            if (distance == null || remainder == null) null
-            else distance + remainder
-        }
-        .minOrNull()
-}
-
-
-fun <T> Sequence<Sequence<T>>.combinations(): Sequence<Set<T>> {
-    fun inner(options: Sequence<Sequence<T>>, chosen: Set<T>): Sequence<Set<T>> =
-        options.firstOrNull()
-            ?.minus(chosen)
-            ?.flatMap { element -> inner(options.drop(1), chosen + element).map { it + element } }
-            ?: emptySequence()
-
-    return inner(this, emptySet())
-}

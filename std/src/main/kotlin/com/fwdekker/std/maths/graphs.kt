@@ -1,8 +1,9 @@
 @file:Suppress("unused")
+
 package com.fwdekker.std.maths
 
+import com.fwdekker.std.collections.associate
 import com.fwdekker.std.collections.foldSum
-import com.fwdekker.std.collections.mapSecond
 import java.util.ArrayDeque
 import java.util.Deque
 import java.util.PriorityQueue
@@ -30,8 +31,8 @@ abstract class Graph<N : Any> {
     abstract fun getWeight(start: N, end: N): Long
 
 
-    private val cachedDistances = mutableMapOf<Pair<N, N>, Long?>()
-    private val cachedShortestPaths = mutableMapOf<Pair<N, N>, List<N>?>()
+    private val cachedDistances = mutableMapOf<N, MutableMap<N, Long?>>()
+    private val cachedShortestPaths = mutableMapOf<N, MutableMap<N, List<N>?>>()
 
 
     /**
@@ -63,56 +64,69 @@ abstract class Graph<N : Any> {
     /**
      * Returns the length of the shortest path from [start] to [end], or `null` if there is no such path.
      */
-    fun distance(start: N, end: N): Long? =
-        cachedDistances.getOrPut(start to end) { dijkstra(start, end).first[end] }
+    fun distance(start: N, end: N): Long? {
+        val known = cachedDistances.getOrPut(start) { mutableMapOf() }
+        if (end !in known)
+            known.putAll(dijkstra(start, end).distances)
+        return known[end]
+    }
 
     /**
      * Returns the [distance] from [start] to each of the [nodes].
      */
-    fun distances(start: N): Map<N, Long?> =
-        if (nodes.all { (start to it) in cachedDistances }) {
-            nodes.associateWith { cachedDistances[start to it] }
-        } else {
-            val (distances, _) = dijkstra(start)
-            nodes.associateWith { distances[it] }
-                .also { dists -> cachedDistances += dists.mapKeys { start to it.key } }
-        }
+    fun distances(start: N): Map<N, Long?> {
+        val known = cachedDistances.getOrPut(start) { mutableMapOf() }
+        val missing = nodes.asSequence().filter { it !in known }.take(2).toList()
+        if (missing.isNotEmpty())
+            known.putAll(dijkstra(start, missing.singleOrNull()).distances)
+        return known
+    }
 
     /**
      * Returns the [distance] between each pair of [nodes].
      */
     fun distances(): Map<Pair<N, N>, Long?> =
-        nodes.map { start -> distances(start).map { (start to it.key) to it.value }.toMap() }.foldSum()
+        nodes.map { start -> distances(start).associate { (start to it.key) to it.value } }.foldSum()
 
     /**
      * Returns the shortest path from [start] to [end], or `null` if there is no such path.
      */
-    fun shortestPath(start: N, end: N): List<N>? =
-        cachedShortestPaths.getOrPut(start to end) {
-            val (distances, paths) = dijkstra(start, end).mapSecond { it() }
-            cachedDistances[start to end] = distances[end]
-            paths[end]
+    fun shortestPath(start: N, end: N): List<N>? {
+        val knownDistances = cachedDistances.getOrPut(start) { mutableMapOf() }
+        val knownPaths = cachedShortestPaths.getOrPut(start) { mutableMapOf() }
+        if (end !in knownPaths) {
+            val discovered = dijkstra(start, end)
+            knownDistances.putAll(discovered.distances)
+            knownPaths.putAll(discovered.paths())
         }
+        return knownPaths[end]
+    }
 
     /**
      * Returns the [shortestPath] from [start] to each of the [nodes].
      */
-    fun shortestPaths(start: N): Map<N, List<N>?> =
-        if (nodes.all { (start to it) in cachedShortestPaths }) {
-            nodes.associateWith { cachedShortestPaths[start to it] }
-        } else {
-            val (distances, paths) = dijkstra(start).mapSecond { it() }
-            nodes.associateWith { distances[it] }
-                .also { cachedDistances += it.mapKeys { (key, _) -> start to key } }
-            nodes.associateWith { paths[it] }
-                .also { cachedShortestPaths += it.mapKeys { (key, _) -> start to key } }
+    fun shortestPaths(start: N): Map<N, List<N>?> {
+        val knownDistances = cachedDistances.getOrPut(start) { mutableMapOf() }
+        val knownPaths = cachedShortestPaths.getOrPut(start) { mutableMapOf() }
+        val missing = nodes.asSequence().filter { it !in knownPaths }.take(2).toList()
+        if (missing.isNotEmpty()) {
+            val discovered = dijkstra(start, missing.singleOrNull())
+            knownDistances.putAll(discovered.distances)
+            knownPaths.putAll(discovered.paths())
         }
+        return knownPaths
+    }
 
     /**
      * Returns the [shortestPath] between each pair of [nodes].
      */
     fun shortestPaths(): Map<Pair<N, N>, List<N>?> =
-        nodes.map { start -> shortestPaths(start).map { (start to it.key) to it.value }.toMap() }.foldSum()
+        nodes.map { start -> shortestPaths(start).associate { (start to it.key) to it.value } }.foldSum()
+
+
+    private data class DijkstraResult<N>(val distances: Map<N, Long>, private val pathsFun: () -> Map<N, List<N>>) {
+        fun paths(): Map<N, List<N>> = pathsFun()
+    }
 
     /**
      * Runs Dijkstra's algorithm on the graph, starting at [start].
@@ -123,7 +137,7 @@ abstract class Graph<N : Any> {
      * If [end] is given, the algorithm terminates once the shortest path to [end] is found, and the returned maps
      * contain only the desired key.
      */
-    private fun dijkstra(start: N, end: N? = null): Pair<Map<N, Long>, () -> Map<N, List<N>>> {
+    private fun dijkstra(start: N, end: N? = null): DijkstraResult<N> {
         val distances = mutableMapOf<N, Long>()
         val previous = mutableMapOf<N, N?>().withDefault { null }
         val priorityQueue = PriorityQueue<N>(compareBy { distances.getValue(it) })
@@ -133,7 +147,10 @@ abstract class Graph<N : Any> {
         while (priorityQueue.isNotEmpty()) {
             val node = priorityQueue.poll()
             if (end != null && node == end)
-                return mapOf(end to distances.getValue(end)) to { mapOf(end to spanningPath(previous, start, end)!!) }
+                return DijkstraResult(
+                    mapOf(end to distances.getValue(end)),
+                    { mapOf(end to spanningPath(previous, start, end)!!) },
+                )
             val distance = distances.getValue(node)
             getNeighbours(node).forEach { neighbour ->
                 val newWeight = getWeight(node, neighbour)
@@ -146,8 +163,8 @@ abstract class Graph<N : Any> {
             }
         }
 
-        return distances to {
-            distances.keys.asSequence().associateWith {
+        return DijkstraResult(distances) {
+            distances.keys.associateWith {
                 if (start == it) emptyList()
                 else spanningPath(previous, start, it)!!
             }
