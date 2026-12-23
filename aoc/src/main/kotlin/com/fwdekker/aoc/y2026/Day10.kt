@@ -2,8 +2,15 @@ package com.fwdekker.aoc.y2026
 
 import com.fwdekker.aoc.Day
 import com.fwdekker.aoc.WalledChartGraph
+import com.fwdekker.std.grid.Cardinal
+import com.fwdekker.std.grid.Chart
+import com.fwdekker.std.grid.Coords
 import com.fwdekker.std.grid.allCoordsOf
+import com.fwdekker.std.grid.contains
+import com.fwdekker.std.grid.get
+import com.fwdekker.std.grid.move
 import com.fwdekker.std.grid.toCharts
+import com.fwdekker.std.maths.Graph
 import com.fwdekker.std.maths.productOf
 
 
@@ -13,33 +20,39 @@ class Day10(sample: Int? = null) : Day(year = 2026, day = 10, sample = sample) {
 
 
     override fun part1(): Long =
-        charts.productOf { chart ->
-            val graph = WalledChartGraph(chart)
-            val starts = chart.allCoordsOf('@').toSet()
-            val ends = chart.allCoordsOf('S').toSet()
+        charts
+            .map { Triple(WalledChartGraph(it), it.allCoordsOf('@'), it.allCoordsOf('S')) }
+            .productOf { (graph, starts, ends) -> starts.zip(ends).sumOf { graph.distance(it.first, it.second)!! } }
 
-            starts.forEach { graph.distances(it) }
-            combinations(starts, ends, { a, b -> graph.distance(a, b) != null })
-                .map { routes -> routes.mapNotNull { graph.distance(it.first, it.second) } }
-                .filter { it.size == starts.size }
-                .minOf { it.sum() }
-        }
-
-    override fun part2(): Int = 0
+    override fun part2(): Long = charts.productOf { MultiRobotGraph(it).multiDistance() }
 }
 
-private fun <T> combinations(
-    starts: Set<T>,
-    ends: Set<T>,
-    isReachable: (T, T) -> Boolean,
-    chosen: List<Pair<T, T>> = emptyList(),
-): Sequence<List<Pair<T, T>>> {
-    if (starts.isEmpty()) return sequenceOf(chosen)
+class MultiRobotGraph(private val chart: Chart) : Graph<List<Coords>>() {
+    private val simpleGraph = WalledChartGraph(chart)
+    private val starts = chart.allCoordsOf('@').toList()
+    private val ends = chart.allCoordsOf('S').toList()
 
-    val start = starts.first()
-    return ends.asSequence()
-        .filter { isReachable(start, it) }
-        .flatMap { end -> combinations(starts.minus(start), ends.minus(end), isReachable, chosen + (start to end)) }
+    init {
+        ends.forEach { simpleGraph.distances(it) }
+    }
+
+    override val nodes: Collection<List<Coords>> by lazy { error("Too expensive.") }
+
+    override fun getNeighbours(node: List<Coords>): Collection<List<Coords>> =
+        Cardinal.entries.map { direction ->
+            node.map { robot ->
+                val maybe = robot.move(direction)
+                if (maybe in chart && chart[maybe] != '#') maybe
+                else robot
+            }
+        }
+
+    override fun getWeight(start: List<Coords>, end: List<Coords>): Long = 1L
+
+    override fun approxDist(start: List<Coords>, node: List<Coords>): Long =
+        node.mapIndexed { idx, n -> simpleGraph.distance(ends[idx], n)!! }.max()
+
+    fun multiDistance(): Long = distance(starts, ends)!!
 }
 
 

@@ -30,6 +30,11 @@ abstract class Graph<N : Any> {
      */
     abstract fun getWeight(start: N, end: N): Long
 
+    /**
+     * Returns a lower bound on the distance between [start] and [node]. Used to prioritize during [dijkstra].
+     */
+    open fun approxDist(start: N, node: N): Long? = null
+
 
     private val cachedDistances = mutableMapOf<N, MutableMap<N, Long?>>()
     private val cachedShortestPaths = mutableMapOf<N, MutableMap<N, List<N>?>>()
@@ -136,21 +141,22 @@ abstract class Graph<N : Any> {
      *
      * If [end] is given, the algorithm terminates once the shortest path to [end] is found, and the returned maps
      * contain only the desired key.
+     *
+     * If [approxDist] is implemented, this function is actually A*.
      */
     private fun dijkstra(start: N, end: N? = null): DijkstraResult<N> {
         val distances = mutableMapOf<N, Long>()
-        val previous = mutableMapOf<N, N?>().withDefault { null }
-        val priorityQueue = PriorityQueue<N>(compareBy { distances.getValue(it) })
+        val previous = mutableMapOf<N, N?>()
+        val priorityQueue = PriorityQueue<N>(compareBy { (distances[it] ?: 0L) + (approxDist(start, it) ?: 0L) })
 
         distances[start] = 0L
         priorityQueue.add(start)
         while (priorityQueue.isNotEmpty()) {
             val node = priorityQueue.poll()
             if (end != null && node == end)
-                return DijkstraResult(
-                    mapOf(end to distances.getValue(end)),
-                    { mapOf(end to spanningPath(previous, start, end)!!) },
-                )
+                return DijkstraResult(mapOf(end to distances.getValue(end))) {
+                    mapOf(end to spanningPath(previous, start, end)!!)
+                }
             val distance = distances.getValue(node)
             getNeighbours(node).forEach { neighbour ->
                 val newWeight = getWeight(node, neighbour)

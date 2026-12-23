@@ -16,6 +16,7 @@ import com.fwdekker.std.toInts
 
 
 // See https://adventofcode.com/2026/day/6
+// TODO: Clean up
 class Day6(sample: Int? = null) : Day(year = 2026, day = 6, sample = sample) {
     private val wires =
         input.linesNotBlank()
@@ -75,7 +76,7 @@ class Day6(sample: Int? = null) : Day(year = 2026, day = 6, sample = sample) {
         return grid[grid.size / 2][grid.size / 2]
     }
 
-    override fun part2(): String {
+    override fun part2(): Pair<Int, Int> {
         val delta = (47 to 30) - (29 to 59)
 
         var grid = reconstructGrid()
@@ -117,7 +118,6 @@ class Day6(sample: Int? = null) : Day(year = 2026, day = 6, sample = sample) {
             .single { it.value != -1 }
             .let { it.index to it.value }
             .let { it + translation }
-            .let { "${it.first},${it.second}" }
     }
 }
 

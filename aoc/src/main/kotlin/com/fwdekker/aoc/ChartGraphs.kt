@@ -7,6 +7,7 @@ import com.fwdekker.std.grid.cardinals
 import com.fwdekker.std.grid.contains
 import com.fwdekker.std.grid.get
 import com.fwdekker.std.maths.Graph
+import com.fwdekker.std.maths.distance
 
 
 /**
@@ -23,6 +24,8 @@ class AreaChartGraph(private val chart: Chart) : Graph<Coords>() {
     }
 
     override fun getWeight(start: Coords, end: Coords): Long = 1L
+
+    override fun approxDist(start: Coords, node: Coords): Long = start.distance(node).toLong()
 }
 
 /**
@@ -37,4 +40,6 @@ open class WalledChartGraph(protected val chart: Chart) : Graph<Coords>() {
         node.cardinals.filter { it in chart && chart[it] != '#' }
 
     override fun getWeight(start: Coords, end: Coords): Long = 1L
+
+    override fun approxDist(start: Coords, node: Coords): Long = start.distance(node).toLong()
 }

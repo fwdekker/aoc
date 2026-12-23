@@ -17,6 +17,6 @@ object Day4Test : ChallengeTest(
         case(part = 1, sample = 7) to 1,
         case(part = 2, sample = 8) to 16,
         case(part = 1) to 8064,
-        case(part = 2) to -1,
+        case(part = 2) to 1640,
     )
 )
